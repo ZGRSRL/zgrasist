@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Proje Asistanı - Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .task-card {
+            transition: transform 0.2s;
+            border-left: 4px solid #007bff;
+        }
+        .task-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .task-card.high-priority {
+            border-left-color: #dc3545;
+        }
+        .task-card.medium-priority {
+            border-left-color: #ffc107;
+        }
+        .task-card.low-priority {
+            border-left-color: #28a745;
+        }
+        .status-badge {
+            font-size: 0.8em;
+        }
+        .stats-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .sidebar {
+            background-color: #f8f9fa;
+            min-height: 100vh;
+        }
+        .nav-link.active {
+            background-color: #007bff !important;
+            color: white !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
+                <div class="position-sticky pt-3">
+                    <div class="text-center mb-4">
+                        <h4><i class="fas fa-robot"></i> Proje Asistanı</h4>
+                    </div>
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link active" href="#" onclick="showSection('dashboard')">
+                                <i class="fas fa-tachometer-alt"></i> Dashboard
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" onclick="showSection('tasks')">
+                                <i class="fas fa-tasks"></i> Görevler
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" onclick="showSection('onenote')">
+                                <i class="fas fa-sticky-note"></i> OneNote
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" onclick="showSection('notifications')">
+                                <i class="fas fa-bell"></i> Bildirimler
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" onclick="showSection('settings')">
+                                <i class="fas fa-cog"></i> Ayarlar
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <!-- Main content -->
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4">
+                <!-- Dashboard Section -->
+                <div id="dashboard-section">
+                    <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                        <h1 class="h2">Dashboard</h1>
+                        <div class="btn-toolbar mb-2 mb-md-0">
+                            <button class="btn btn-primary" onclick="syncOneNote()">
+                                <i class="fas fa-sync"></i> OneNote Senkronize Et
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Stats Cards -->
+                    <div class="row mb-4">
+                        <div class="col-md-3 mb-3">
+                            <div class="card stats-card">
+                                <div class="card-body text-center">
+                                    <h3 id="total-tasks">-</h3>
+                                    <p class="mb-0">Toplam Görev</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="card stats-card">
+                                <div class="card-body text-center">
+                                    <h3 id="open-tasks">-</h3>
+                                    <p class="mb-0">Açık Görevler</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="card stats-card">
+                                <div class="card-body text-center">
+                                    <h3 id="overdue-tasks">-</h3>
+                                    <p class="mb-0">Gecikmiş</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="card stats-card">
+                                <div class="card-body text-center">
+                                    <h3 id="due-soon">-</h3>
+                                    <p class="mb-0">Yakında Bitecek</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Tasks -->
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5><i class="fas fa-clock"></i> Son Görevler</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div id="recent-tasks">
+                                        <div class="text-center">
+                                            <div class="spinner-border" role="status">
+                                                <span class="visually-hidden">Yükleniyor...</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5><i class="fas fa-chart-pie"></i> Durum Dağılımı</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div id="status-chart">
+                                        <div class="text-center">
+                                            <div class="spinner-border" role="status">
+                                                <span class="visually-hidden">Yükleniyor...</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tasks Section -->
+                <div id="tasks-section" style="display: none;">
+                    <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                        <h1 class="h2">Görevler</h1>
+                        <div class="btn-toolbar mb-2 mb-md-0">
+                            <button class="btn btn-success" onclick="showCreateTaskModal()">
+                                <i class="fas fa-plus"></i> Yeni Görev
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Filters -->
+                    <div class="row mb-3">
+                        <div class="col-md-3">
+                            <select class="form-select" id="status-filter" onchange="filterTasks()">
+                                <option value="">Tüm Durumlar</option>
+                                <option value="open">Açık</option>
+                                <option value="in_progress">Devam Ediyor</option>
+                                <option value="blocked">Engellenmiş</option>
+                                <option value="done">Tamamlandı</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <select class="form-select" id="priority-filter" onchange="filterTasks()">
+                                <option value="">Tüm Öncelikler</option>
+                                <option value="high">Yüksek</option>
+                                <option value="medium">Orta</option>
+                                <option value="low">Düşük</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <button class="btn btn-outline-primary" onclick="filterTasks('due_soon=true')">
+                                <i class="fas fa-clock"></i> Yakında Bitecek
+                            </button>
+                        </div>
+                        <div class="col-md-3">
+                            <button class="btn btn-outline-danger" onclick="filterTasks('overdue=true')">
+                                <i class="fas fa-exclamation-triangle"></i> Gecikmiş
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Tasks List -->
+                    <div id="tasks-list">
+                        <div class="text-center">
+                            <div class="spinner-border" role="status">
+                                <span class="visually-hidden">Yükleniyor...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- OneNote Section -->
+                <div id="onenote-section" style="display: none;">
+                    <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                        <h1 class="h2">OneNote Entegrasyonu</h1>
+                        <div class="btn-toolbar mb-2 mb-md-0">
+                            <button class="btn btn-primary" onclick="testOneNoteConnection()">
+                                <i class="fas fa-plug"></i> Bağlantıyı Test Et
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5><i class="fas fa-search"></i> Sayfa Ara</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="input-group mb-3">
+                                        <input type="text" class="form-control" id="search-query" placeholder="Sayfa başlığı ara...">
+                                        <button class="btn btn-outline-secondary" onclick="searchPages()">
+                                            <i class="fas fa-search"></i>
+                                        </button>
+                                    </div>
+                                    <div id="search-results"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5><i class="fas fa-sync"></i> Senkronizasyon</h5>
+                                </div>
+                                <div class="card-body">
+                                    <button class="btn btn-primary w-100 mb-2" onclick="syncAllPages()">
+                                        <i class="fas fa-sync"></i> Tüm Sayfaları Senkronize Et
+                                    </button>
+                                    <div id="sync-status"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Notifications Section -->
+                <div id="notifications-section" style="display: none;">
+                    <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                        <h1 class="h2">Bildirimler</h1>
+                        <div class="btn-toolbar mb-2 mb-md-0">
+                            <button class="btn btn-info" onclick="sendTestNotification()">
+                                <i class="fas fa-paper-plane"></i> Test Bildirimi
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5><i class="fas fa-bell"></i> Son Bildirimler</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div id="notifications-list">
+                                        <div class="text-center">
+                                            <div class="spinner-border" role="status">
+                                                <span class="visually-hidden">Yükleniyor...</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5><i class="fas fa-chart-bar"></i> Bildirim İstatistikleri</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div id="notification-stats">
+                                        <div class="text-center">
+                                            <div class="spinner-border" role="status">
+                                                <span class="visually-hidden">Yükleniyor...</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Settings Section -->
+                <div id="settings-section" style="display: none;">
+                    <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                        <h1 class="h2">Ayarlar</h1>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5><i class="fas fa-cog"></i> Genel Ayarlar</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <label class="form-label">Hatırlatma Süresi (saat)</label>
+                                        <input type="number" class="form-control" value="24" min="1" max="168">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">E-posta Bildirimleri</label>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" checked>
+                                            <label class="form-check-label">Aktif</label>
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Teams Bildirimleri</label>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" checked>
+                                            <label class="form-check-label">Aktif</label>
+                                        </div>
+                                    </div>
+                                    <button class="btn btn-primary">Ayarları Kaydet</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5><i class="fas fa-info-circle"></i> Sistem Bilgileri</h5>
+                                </div>
+                                <div class="card-body">
+                                    <p><strong>Versiyon:</strong> 1.0.0</p>
+                                    <p><strong>Son Güncelleme:</strong> <span id="last-update">-</span></p>
+                                    <p><strong>Durum:</strong> <span class="badge bg-success">Çalışıyor</span></p>
+                                    <hr>
+                                    <button class="btn btn-outline-primary" onclick="checkHealth()">
+                                        <i class="fas fa-heartbeat"></i> Sağlık Kontrolü
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Create Task Modal -->
+    <div class="modal fade" id="createTaskModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Yeni Görev Oluştur</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="createTaskForm">
+                        <div class="mb-3">
+                            <label class="form-label">Görev Başlığı</label>
+                            <input type="text" class="form-control" id="task-title" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Açıklama</label>
+                            <textarea class="form-control" id="task-description" rows="3"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Atanan Kişiler (e-posta)</label>
+                            <input type="text" class="form-control" id="task-assignees" placeholder="email1@example.com, email2@example.com">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Son Tarih</label>
+                            <input type="datetime-local" class="form-control" id="task-due-date">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Öncelik</label>
+                            <select class="form-select" id="task-priority">
+                                <option value="low">Düşük</option>
+                                <option value="medium" selected>Orta</option>
+                                <option value="high">Yüksek</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Proje</label>
+                            <input type="text" class="form-control" id="task-project">
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="button" class="btn btn-primary" onclick="createTask()">Oluştur</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Global variables
+        let currentSection = 'dashboard';
+        let tasks = [];
+
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            loadDashboard();
+            setInterval(loadDashboard, 30000); // Her 30 saniyede bir güncelle
+        });
+
+        // Navigation
+        function showSection(section) {
+            // Hide all sections
+            document.querySelectorAll('[id$="-section"]').forEach(el => el.style.display = 'none');
+            
+            // Show selected section
+            document.getElementById(section + '-section').style.display = 'block';
+            
+            // Update navigation
+            document.querySelectorAll('.nav-link').forEach(el => el.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            currentSection = section;
+            
+            // Load section data
+            switch(section) {
+                case 'dashboard':
+                    loadDashboard();
+                    break;
+                case 'tasks':
+                    loadTasks();
+                    break;
+                case 'onenote':
+                    // OneNote section is already loaded
+                    break;
+                case 'notifications':
+                    loadNotifications();
+                    break;
+            }
+        }
+
+        // Dashboard functions
+        async function loadDashboard() {
+            try {
+                // Load stats
+                const statsResponse = await fetch('/api/tasks/stats/summary');
+                const stats = await statsResponse.json();
+                
+                document.getElementById('total-tasks').textContent = stats.total_tasks;
+                document.getElementById('open-tasks').textContent = stats.open_tasks;
+                document.getElementById('overdue-tasks').textContent = stats.overdue_tasks;
+                document.getElementById('due-soon').textContent = stats.due_soon;
+
+                // Load recent tasks
+                const tasksResponse = await fetch('/api/tasks/?limit=5');
+                const recentTasks = await tasksResponse.json();
+                displayRecentTasks(recentTasks);
+
+                // Load status chart
+                const statusResponse = await fetch('/api/tasks/stats/by-status');
+                const statusStats = await statusResponse.json();
+                displayStatusChart(statusStats);
+
+            } catch (error) {
+                console.error('Dashboard yükleme hatası:', error);
+            }
+        }
+
+        function displayRecentTasks(tasks) {
+            const container = document.getElementById('recent-tasks');
+            if (tasks.length === 0) {
+                container.innerHTML = '<p class="text-muted">Henüz görev bulunmuyor.</p>';
+                return;
+            }
+
+            container.innerHTML = tasks.map(task => `
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <div>
+                        <strong>${task.title}</strong>
+                        <span class="badge bg-${getPriorityColor(task.priority)} status-badge ms-2">${task.priority}</span>
+                        <span class="badge bg-${getStatusColor(task.status)} status-badge">${getStatusText(task.status)}</span>
+                    </div>
+                    <small class="text-muted">${formatDate(task.created_at)}</small>
+                </div>
+            `).join('');
+        }
+
+        function displayStatusChart(statusStats) {
+            const container = document.getElementById('status-chart');
+            const total = Object.values(statusStats).reduce((sum, count) => sum + count, 0);
+            
+            if (total === 0) {
+                container.innerHTML = '<p class="text-muted">Veri bulunmuyor.</p>';
+                return;
+            }
+
+            container.innerHTML = Object.entries(statusStats).map(([status, count]) => {
+                const percentage = ((count / total) * 100).toFixed(1);
+                return `
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span>${getStatusText(status)}</span>
+                        <span class="badge bg-${getStatusColor(status)}">${count}</span>
+                    </div>
+                    <div class="progress mb-2" style="height: 8px;">
+                        <div class="progress-bar bg-${getStatusColor(status)}" style="width: ${percentage}%"></div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Tasks functions
+        async function loadTasks() {
+            try {
+                const response = await fetch('/api/tasks/');
+                tasks = await response.json();
+                displayTasks(tasks);
+            } catch (error) {
+                console.error('Görevler yükleme hatası:', error);
+            }
+        }
+
+        function displayTasks(tasksToShow) {
+            const container = document.getElementById('tasks-list');
+            if (tasksToShow.length === 0) {
+                container.innerHTML = '<p class="text-muted">Görev bulunmuyor.</p>';
+                return;
+            }
+
+            container.innerHTML = tasksToShow.map(task => `
+                <div class="card task-card ${task.priority}-priority mb-3">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                                <h6 class="card-title">${task.title}</h6>
+                                <p class="card-text text-muted small">${task.description || 'Açıklama yok'}</p>
+                                <div class="d-flex gap-2 flex-wrap">
+                                    <span class="badge bg-${getPriorityColor(task.priority)}">${task.priority}</span>
+                                    <span class="badge bg-${getStatusColor(task.status)}">${getStatusText(task.status)}</span>
+                                    ${task.project ? `<span class="badge bg-info">${task.project}</span>` : ''}
+                                    ${task.due_date ? `<span class="badge bg-warning">${formatDate(task.due_date)}</span>` : ''}
+                                </div>
+                            </div>
+                            <div class="btn-group-vertical">
+                                <button class="btn btn-sm btn-outline-primary" onclick="editTask(${task.id})">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger" onclick="deleteTask(${task.id})">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function filterTasks(query = '') {
+            const status = document.getElementById('status-filter').value;
+            const priority = document.getElementById('priority-filter').value;
+            
+            let filterQuery = '';
+            if (status) filterQuery += `status=${status}&`;
+            if (priority) filterQuery += `priority=${priority}&`;
+            if (query) filterQuery += query + '&';
+            
+            if (filterQuery) {
+                filterQuery = '?' + filterQuery.slice(0, -1);
+            }
+            
+            fetch('/api/tasks/' + filterQuery)
+                .then(response => response.json())
+                .then(filteredTasks => displayTasks(filteredTasks))
+                .catch(error => console.error('Filtreleme hatası:', error));
+        }
+
+        // OneNote functions
+        async function testOneNoteConnection() {
+            try {
+                const response = await fetch('/api/onenote/test-connection');
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    alert('OneNote bağlantısı başarılı!');
+                } else {
+                    alert('OneNote bağlantı hatası: ' + result.message);
+                }
+            } catch (error) {
+                alert('Bağlantı testi hatası: ' + error.message);
+            }
+        }
+
+        async function searchPages() {
+            const query = document.getElementById('search-query').value;
+            if (!query.trim()) return;
+
+            try {
+                const response = await fetch(`/api/onenote/search?query=${encodeURIComponent(query)}`);
+                const result = await response.json();
+                
+                const container = document.getElementById('search-results');
+                if (result.pages.length === 0) {
+                    container.innerHTML = '<p class="text-muted">Sayfa bulunamadı.</p>';
+                    return;
+                }
+
+                container.innerHTML = result.pages.map(page => `
+                    <div class="card mb-2">
+                        <div class="card-body">
+                            <h6 class="card-title">${page.title}</h6>
+                            <p class="card-text small text-muted">
+                                Section: ${page.parentSection?.displayName || 'Bilinmiyor'}
+                            </p>
+                            <button class="btn btn-sm btn-primary" onclick="syncPage('${page.id}')">
+                                <i class="fas fa-sync"></i> Senkronize Et
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('Sayfa arama hatası:', error);
+            }
+        }
+
+        async function syncPage(pageId) {
+            try {
+                const response = await fetch(`/api/onenote/sync-page/${pageId}`, { method: 'POST' });
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    alert('Sayfa senkronize edildi!');
+                } else {
+                    alert('Senkronizasyon hatası: ' + result.message);
+                }
+            } catch (error) {
+                alert('Senkronizasyon hatası: ' + error.message);
+            }
+        }
+
+        async function syncAllPages() {
+            const container = document.getElementById('sync-status');
+            container.innerHTML = '<div class="spinner-border" role="status"><span class="visually-hidden">Senkronize ediliyor...</span></div>';
+            
+            try {
+                const response = await fetch('/api/onenote/sync-all', { method: 'POST' });
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    container.innerHTML = `<div class="alert alert-success">${result.message}</div>`;
+                } else {
+                    container.innerHTML = `<div class="alert alert-danger">Hata: ${result.message}</div>`;
+                }
+            } catch (error) {
+                container.innerHTML = `<div class="alert alert-danger">Hata: ${error.message}</div>`;
+            }
+        }
+
+        // Notifications functions
+        async function loadNotifications() {
+            try {
+                const response = await fetch('/api/notifications/');
+                const result = await response.json();
+                displayNotifications(result.notifications);
+                
+                const statsResponse = await fetch('/api/notifications/stats');
+                const stats = await statsResponse.json();
+                displayNotificationStats(stats);
+            } catch (error) {
+                console.error('Bildirimler yükleme hatası:', error);
+            }
+        }
+
+        function displayNotifications(notifications) {
+            const container = document.getElementById('notifications-list');
+            if (notifications.length === 0) {
+                container.innerHTML = '<p class="text-muted">Bildirim bulunmuyor.</p>';
+                return;
+            }
+
+            container.innerHTML = notifications.map(notification => `
+                <div class="d-flex justify-content-between align-items-center mb-2 p-2 border rounded">
+                    <div>
+                        <strong>${notification.type}</strong>
+                        <p class="mb-0 small">${notification.message}</p>
+                        <small class="text-muted">${formatDate(notification.created_at)}</small>
+                    </div>
+                    <span class="badge bg-${notification.status === 'sent' ? 'success' : 'danger'}">${notification.status}</span>
+                </div>
+            `).join('');
+        }
+
+        function displayNotificationStats(stats) {
+            const container = document.getElementById('notification-stats');
+            container.innerHTML = `
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Toplam:</span>
+                    <span class="badge bg-primary">${stats.total}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Gönderildi:</span>
+                    <span class="badge bg-success">${stats.sent}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Başarısız:</span>
+                    <span class="badge bg-danger">${stats.failed}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Bekleyen:</span>
+                    <span class="badge bg-warning">${stats.pending}</span>
+                </div>
+            `;
+        }
+
+        async function sendTestNotification() {
+            try {
+                const response = await fetch('/api/notifications/send-test', { 
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        message: 'Test bildirimi - ' + new Date().toLocaleString(),
+                        recipients: ['26051677@arcelik.com']
+                    })
+                });
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    alert('Test bildirimi gönderildi!');
+                } else {
+                    alert('Bildirim hatası: ' + result.message);
+                }
+            } catch (error) {
+                alert('Bildirim hatası: ' + error.message);
+            }
+        }
+
+        // Task management functions
+        function showCreateTaskModal() {
+            const modal = new bootstrap.Modal(document.getElementById('createTaskModal'));
+            modal.show();
+        }
+
+        async function createTask() {
+            const form = document.getElementById('createTaskForm');
+            const formData = new FormData(form);
+            
+            const taskData = {
+                title: document.getElementById('task-title').value,
+                description: document.getElementById('task-description').value,
+                assignees: document.getElementById('task-assignees').value.split(',').map(email => email.trim()).filter(email => email),
+                due_date: document.getElementById('task-due-date').value,
+                priority: document.getElementById('task-priority').value,
+                project: document.getElementById('task-project').value
+            };
+
+            try {
+                const response = await fetch('/api/tasks/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(taskData)
+                });
+                
+                if (response.ok) {
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('createTaskModal'));
+                    modal.hide();
+                    form.reset();
+                    loadTasks();
+                    alert('Görev oluşturuldu!');
+                } else {
+                    alert('Görev oluşturma hatası!');
+                }
+            } catch (error) {
+                alert('Görev oluşturma hatası: ' + error.message);
+            }
+        }
+
+        async function deleteTask(taskId) {
+            if (!confirm('Bu görevi silmek istediğinizden emin misiniz?')) return;
+            
+            try {
+                const response = await fetch(`/api/tasks/${taskId}`, { method: 'DELETE' });
+                
+                if (response.ok) {
+                    loadTasks();
+                    alert('Görev silindi!');
+                } else {
+                    alert('Görev silme hatası!');
+                }
+            } catch (error) {
+                alert('Görev silme hatası: ' + error.message);
+            }
+        }
+
+        // Utility functions
+        function getPriorityColor(priority) {
+            switch(priority) {
+                case 'high': return 'danger';
+                case 'medium': return 'warning';
+                case 'low': return 'success';
+                default: return 'secondary';
+            }
+        }
+
+        function getStatusColor(status) {
+            switch(status) {
+                case 'open': return 'primary';
+                case 'in_progress': return 'info';
+                case 'blocked': return 'danger';
+                case 'done': return 'success';
+                case 'archived': return 'secondary';
+                default: return 'secondary';
+            }
+        }
+
+        function getStatusText(status) {
+            switch(status) {
+                case 'open': return 'Açık';
+                case 'in_progress': return 'Devam Ediyor';
+                case 'blocked': return 'Engellenmiş';
+                case 'done': return 'Tamamlandı';
+                case 'archived': return 'Arşivlendi';
+                default: return status;
+            }
+        }
+
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('tr-TR') + ' ' + date.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        async function checkHealth() {
+            try {
+                const response = await fetch('/health');
+                const result = await response.json();
+                alert('Sistem durumu: ' + result.status);
+            } catch (error) {
+                alert('Sağlık kontrolü hatası: ' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>
+
